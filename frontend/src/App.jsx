@@ -39,6 +39,24 @@ const publicClient = createPublicClient({
   transport: http('https://mainnet.base.org'),
 })
 
+function getWalletProvider() {
+  if (!window.ethereum) return null
+
+  if (window.ethereum.isRabby) {
+    return window.ethereum
+  }
+
+  if (Array.isArray(window.ethereum.providers)) {
+    const rabby = window.ethereum.providers.find(
+      (provider) => provider.isRabby
+    )
+
+    if (rabby) return rabby
+  }
+
+  return window.ethereum
+}
+
 function App() {
   const [message, setMessage] = useState('Loading from Base...')
   const [owner, setOwner] = useState('')
@@ -48,45 +66,72 @@ function App() {
   const [txHash, setTxHash] = useState('')
 
   async function refreshContract() {
-    const [onchainMessage, contractOwner] = await Promise.all([
-      publicClient.readContract({
-        address: CONTRACT_ADDRESS,
-        abi,
-        functionName: 'message',
-      }),
-      publicClient.readContract({
-        address: CONTRACT_ADDRESS,
-        abi,
-        functionName: 'owner',
-      }),
-    ])
+    try {
+      const [onchainMessage, contractOwner] = await Promise.all([
+        publicClient.readContract({
+          address: CONTRACT_ADDRESS,
+          abi,
+          functionName: 'message',
+        }),
+        publicClient.readContract({
+          address: CONTRACT_ADDRESS,
+          abi,
+          functionName: 'owner',
+        }),
+      ])
 
-    setMessage(onchainMessage)
-    setOwner(contractOwner)
+      setMessage(onchainMessage)
+      setOwner(contractOwner)
+    } catch (error) {
+      console.error(error)
+      setStatus('Could not read Base contract')
+    }
   }
 
   useEffect(() => {
     refreshContract()
   }, [])
 
+  async function ensureBase(provider) {
+    try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0x2105' }],
+      })
+    } catch (error) {
+      throw new Error(
+        error?.message || 'Could not switch wallet to Base Mainnet'
+      )
+    }
+  }
+
   async function connectWallet() {
     try {
-      if (!window.ethereum) {
-        setStatus('No browser wallet found')
+      const provider = getWalletProvider()
+
+      if (!provider) {
+        setStatus('No EVM browser wallet found')
         return
       }
 
+      await ensureBase(provider)
+
       const walletClient = createWalletClient({
         chain: base,
-        transport: custom(window.ethereum),
+        transport: custom(provider),
       })
 
       const [address] = await walletClient.requestAddresses()
+
       setAccount(address)
-      setStatus('Wallet connected')
+      setStatus('Wallet connected to Base Mainnet ✅')
     } catch (error) {
       console.error(error)
-      setStatus('Wallet connection failed')
+      setStatus(
+        error?.shortMessage ||
+        error?.message ||
+        'Wallet connection failed'
+      )
     }
   }
 
@@ -94,6 +139,11 @@ function App() {
     try {
       if (!account) {
         setStatus('Connect wallet first')
+        return
+      }
+
+      if (!owner) {
+        setStatus('Contract owner is still loading')
         return
       }
 
@@ -107,34 +157,60 @@ function App() {
         return
       }
 
-      setStatus('Waiting for wallet confirmation...')
+      const provider = getWalletProvider()
+
+      if (!provider) {
+        setStatus('Wallet provider not found')
+        return
+      }
+
+      await ensureBase(provider)
+
       setTxHash('')
+      setStatus('Simulating transaction...')
+
+      const { request } = await publicClient.simulateContract({
+        account,
+        address: CONTRACT_ADDRESS,
+        abi,
+        functionName: 'setMessage',
+        args: [newMessage.trim()],
+      })
 
       const walletClient = createWalletClient({
         account,
         chain: base,
-        transport: custom(window.ethereum),
+        transport: custom(provider),
       })
 
-      const hash = await walletClient.writeContract({
-        address: CONTRACT_ADDRESS,
-        abi,
-        functionName: 'setMessage',
-        args: [newMessage],
-      })
+      setStatus('Waiting for Rabby confirmation...')
+
+      const hash = await walletClient.writeContract(request)
 
       setTxHash(hash)
-      setStatus('Transaction submitted. Waiting for confirmation...')
+      setStatus('Transaction submitted to Base...')
 
-      await publicClient.waitForTransactionReceipt({ hash })
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash,
+      })
+
+      if (receipt.status !== 'success') {
+        throw new Error('Transaction reverted on Base')
+      }
 
       await refreshContract()
 
       setNewMessage('')
       setStatus('Message updated on Base Mainnet ✅')
     } catch (error) {
-      console.error(error)
-      setStatus('Transaction failed or was rejected')
+      console.error('Base transaction error:', error)
+
+      setStatus(
+        error?.shortMessage ||
+        error?.details ||
+        error?.message ||
+        'Transaction failed'
+      )
     }
   }
 
@@ -176,6 +252,7 @@ function App() {
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder="Write a new onchain message"
             />
+
             <button className="primary" onClick={updateMessage}>
               Update Onchain
             </button>
@@ -197,7 +274,8 @@ function App() {
 
         <div className="meta">
           <p>
-            <strong>Contract</strong><br />
+            <strong>Contract</strong>
+            <br />
             <a
               href={`https://basescan.org/address/${CONTRACT_ADDRESS}`}
               target="_blank"
@@ -208,12 +286,14 @@ function App() {
           </p>
 
           <p>
-            <strong>Owner</strong><br />
+            <strong>Owner</strong>
+            <br />
             {owner}
           </p>
 
           <p>
-            <strong>Chain ID</strong><br />
+            <strong>Chain ID</strong>
+            <br />
             8453
           </p>
         </div>
