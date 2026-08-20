@@ -1,66 +1,19 @@
-## Foundry
+# Base First Contract
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+My first smart contract deployed on Base Sepolia.
 
-Foundry consists of:
+## Contract
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+- Network: Base Sepolia
+- Chain ID: 84532
+- Contract: 0x220dE5f2570957d6b09B737A59367eeBfe2702b6
+- Deployer: 0x178dbE4d33eF4D6aA79FF9FE0347FBF5CE845776
+- Transaction: 0xda02fbbb75aa32bda3ca6aa07e1ce8372c932da237328f7d119cb75e902cdb97
 
-## Documentation
+## Functionality
 
-https://book.getfoundry.sh/
+The contract stores a message onchain.
 
-## Usage
+Default message:
 
-### Build
-
-```shell
-$ forge build
-```
-
-### Test
-
-```shell
-$ forge test
-```
-
-### Format
-
-```shell
-$ forge fmt
-```
-
-### Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+Built on Base
