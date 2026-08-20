@@ -1,0 +1,126 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  background: #0b0f19;
+  color: #ffffff;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top, rgba(0, 82, 255, 0.35), transparent 35%),
+    #0b0f19;
+}
+
+.card {
+  width: min(680px, 100%);
+  background: rgba(18, 24, 38, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #0052ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+h1 {
+  font-size: clamp(36px, 7vw, 64px);
+  margin: 18px 0 24px;
+}
+
+.messageBox {
+  background: #111827;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.messageBox span {
+  color: #8b95a7;
+  font-size: 14px;
+}
+
+.messageBox h2 {
+  margin: 8px 0 0;
+  font-size: 30px;
+}
+
+.primary {
+  background: #0052ff;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.editor {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.editor input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid #2b3548;
+  background: #0f1724;
+  color: white;
+  padding: 12px 14px;
+}
+
+.connection,
+.status {
+  color: #b5bfd0;
+}
+
+.txLink,
+.meta a {
+  color: #7da7ff;
+  text-decoration: none;
+}
+
+.meta {
+  margin-top: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 20px;
+  color: #b5bfd0;
+  word-break: break-all;
+}
+
+.meta strong {
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .editor {
+    flex-direction: column;
+  }
+
+  .card {
+    padding: 22px;
+  }
+}
