@@ -2,9 +2,19 @@
 pragma solidity ^0.8.24;
 
 contract BaseFirstContract {
+    address public owner;
     string public message = "Built on Base";
 
-    function setMessage(string calldata newMessage) external {
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+
+    function setMessage(string calldata newMessage) external onlyOwner {
         message = newMessage;
     }
 }
