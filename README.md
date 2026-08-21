@@ -132,3 +132,26 @@ Solidity → Foundry → Base Mainnet → Wallet → React/Vite → Vercel
 Messages published through the application are stored permanently on Base Mainnet.
 
 Built on Base 🔵
+
+## ✅ Verified Contract
+
+BaseBuilderBoard is deployed and source-code verified on Base Mainnet.
+
+- Network: Base Mainnet
+- Chain ID: 8453
+- Contract: `0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5`
+- Verification status: `exact_match`
+
+### BaseScan
+
+https://basescan.org/address/0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5
+
+### Sourcify
+
+https://repo.sourcify.dev/8453/0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5
+
+The verified source code matches the bytecode deployed on Base Mainnet.
+
+---
+
+Built on Base 🔵
