@@ -1,25 +1,134 @@
-# Base First Contract
+# Base Builder Board 🔵
 
-My first smart contract deployed on Base.
+A simple onchain message board built on Base Mainnet.
 
-## Base Mainnet
+Users can connect an EVM wallet and permanently publish short messages onchain. Published posts are read directly from the smart contract and displayed from newest to oldest.
+
+## 🌐 Live App
+
+https://base-first-app.vercel.app
+
+## 🔵 Network
 
 - Network: Base Mainnet
 - Chain ID: 8453
-- Contract: 0x1442eb20696ba24D733Fbaa46D06fEEcC3C9B480
-- Deployer: 0x178dbE4d33eF4D6aA79FF9FE0347FBF5CE845776
-- Transaction: 0x0b42270dcfa8df895383dc066913fc858918dd416e812d155fae6add453ac537
+- Contract: `0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5`
 
-## Base Sepolia
+## ✨ Features
 
-- Network: Base Sepolia
-- Chain ID: 84532
-- Contract: 0xA6dCeD04A94393dE7065a50D5b9ECA0de9bCE3Ea
-- Deployer: 0x178dbE4d33eF4D6aA79FF9FE0347FBF5CE845776
+- Connect an EVM wallet
+- Automatically switch to Base Mainnet
+- Publish messages permanently onchain
+- Maximum message length: 280 characters
+- Read posts without connecting a wallet
+- Display the latest onchain posts
+- Link transactions to BaseScan
+- Responsive React frontend
+- Deployed on Vercel
 
-## Functionality
+## 🏗 Architecture
 
-- Stores an onchain message
-- Default message: Built on Base
-- Only the contract owner can update the message
-- Tested with Foundry: 4/4 tests passing
+User
+  ↓
+React + Vite Frontend
+  ↓
+viem
+  ↓
+EVM Wallet
+  ↓
+Base Mainnet
+  ↓
+BaseBuilderBoard Smart Contract
+  ↓
+Onchain Posts
+
+## 🛠 Tech Stack
+
+### Smart Contract
+
+- Solidity
+- Foundry
+- Forge
+- Cast
+
+### Frontend
+
+- React
+- Vite
+- viem
+
+### Blockchain
+
+- Base Mainnet
+
+### Deployment
+
+- Vercel
+
+## 📜 Smart Contract
+
+The `BaseBuilderBoard` contract allows users to create public onchain posts.
+
+Each post stores:
+
+- Author wallet address
+- Message
+- Block timestamp
+
+Main functions:
+
+```solidity
+createPost(string message)
+getPostCount()
+getPost(uint256 index)
+## 🧪 Tests
+
+Run:
+
+    forge test
+
+Current test coverage includes:
+
+- Creating posts
+- Rejecting empty messages
+- Accepting messages up to 280 characters
+- Rejecting messages longer than 280 characters
+- Post count verification
+
+## 💻 Frontend Development
+
+    cd frontend
+    npm install
+    npm run dev
+
+Production build:
+
+    npm run build
+
+## 🚀 Deployment
+
+The frontend is deployed on Vercel.
+
+Live application:
+
+    https://base-first-app.vercel.app
+
+## 🔎 Base Mainnet Contract
+
+Contract address:
+
+    0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5
+
+Chain ID:
+
+    8453
+
+## 🎯 Project Goal
+
+Base Builder Board demonstrates a complete onchain development flow:
+
+Solidity → Foundry → Base Mainnet → Wallet → React/Vite → Vercel
+
+Messages published through the application are stored permanently on Base Mainnet.
+
+Built on Base 🔵
