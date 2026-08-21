@@ -8,109 +8,133 @@ import {
 import { base } from 'viem/chains'
 import './App.css'
 
-const CONTRACT_ADDRESS = '0x1442eb20696ba24D733Fbaa46D06fEEcC3C9B480'
+const CONTRACT_ADDRESS = '0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5'
 
 const abi = [
   {
     type: 'function',
-    name: 'message',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'string' }],
-  },
-  {
-    type: 'function',
-    name: 'owner',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address' }],
-  },
-  {
-    type: 'function',
-    name: 'setMessage',
+    name: 'createPost',
     stateMutability: 'nonpayable',
-    inputs: [{ name: 'newMessage', type: 'string' }],
+    inputs: [{ name: 'message', type: 'string' }],
     outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'getPostCount',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'getPost',
+    stateMutability: 'view',
+    inputs: [{ name: 'index', type: 'uint256' }],
+    outputs: [
+      {
+        type: 'tuple',
+        components: [
+          { name: 'author', type: 'address' },
+          { name: 'message', type: 'string' },
+          { name: 'timestamp', type: 'uint256' },
+        ],
+      },
+    ],
   },
 ]
 
+const RPC_URL = 'https://' + 'base-rpc.publicnode.com'
+
 const publicClient = createPublicClient({
   chain: base,
-  transport: http('https://mainnet.base.org'),
+  transport: http(RPC_URL),
 })
 
 function getWalletProvider() {
   if (!window.ethereum) return null
 
-  if (window.ethereum.isRabby) {
-    return window.ethereum
-  }
+  if (window.ethereum.isRabby) return window.ethereum
 
   if (Array.isArray(window.ethereum.providers)) {
-    const rabby = window.ethereum.providers.find(
-      (provider) => provider.isRabby
-    )
-
+    const rabby = window.ethereum.providers.find((p) => p.isRabby)
     if (rabby) return rabby
   }
 
   return window.ethereum
 }
 
+function shorten(address) {
+  return `${address.slice(0, 6)}...${address.slice(-4)}`
+}
+
 function App() {
-  const [message, setMessage] = useState('Loading from Base...')
-  const [owner, setOwner] = useState('')
   const [account, setAccount] = useState('')
-  const [newMessage, setNewMessage] = useState('')
+  const [posts, setPosts] = useState([])
+  const [newPost, setNewPost] = useState('')
   const [status, setStatus] = useState('')
   const [txHash, setTxHash] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  async function refreshContract() {
+  async function ensureBase(provider) {
+    await provider.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: '0x2105' }],
+    })
+  }
+
+  async function loadPosts(blockNumber) {
     try {
-      const [onchainMessage, contractOwner] = await Promise.all([
-        publicClient.readContract({
-          address: CONTRACT_ADDRESS,
-          abi,
-          functionName: 'message',
-        }),
-        publicClient.readContract({
-          address: CONTRACT_ADDRESS,
-          abi,
-          functionName: 'owner',
-        }),
-      ])
+      setLoading(true)
 
-      setMessage(onchainMessage)
-      setOwner(contractOwner)
+      const readOptions = blockNumber ? { blockNumber } : {}
+
+      const count = await publicClient.readContract({
+        address: CONTRACT_ADDRESS,
+        abi,
+        functionName: 'getPostCount',
+        ...readOptions,
+      })
+
+      const total = Number(count)
+      const start = Math.max(0, total - 20)
+      const loaded = []
+
+      for (let i = total - 1; i >= start; i--) {
+        const post = await publicClient.readContract({
+          address: CONTRACT_ADDRESS,
+          abi,
+          functionName: 'getPost',
+          args: [BigInt(i)],
+          ...readOptions,
+        })
+
+        loaded.push({
+          index: i,
+          author: post.author,
+          message: post.message,
+          timestamp: Number(post.timestamp),
+        })
+      }
+
+      setPosts(loaded)
     } catch (error) {
       console.error(error)
-      setStatus('Could not read Base contract')
+      setStatus('Could not load posts')
+    } finally {
+      setLoading(false)
     }
   }
 
   useEffect(() => {
-    refreshContract()
+    loadPosts()
   }, [])
-
-  async function ensureBase(provider) {
-    try {
-      await provider.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: '0x2105' }],
-      })
-    } catch (error) {
-      throw new Error(
-        error?.message || 'Could not switch wallet to Base Mainnet'
-      )
-    }
-  }
 
   async function connectWallet() {
     try {
       const provider = getWalletProvider()
 
       if (!provider) {
-        setStatus('No EVM browser wallet found')
+        setStatus('No EVM wallet found')
         return
       }
 
@@ -122,38 +146,30 @@ function App() {
       })
 
       const [address] = await walletClient.requestAddresses()
-
       setAccount(address)
       setStatus('Wallet connected to Base Mainnet ✅')
     } catch (error) {
       console.error(error)
-      setStatus(
-        error?.shortMessage ||
-        error?.message ||
-        'Wallet connection failed'
-      )
+      setStatus(error?.message || 'Wallet connection failed')
     }
   }
 
-  async function updateMessage() {
+  async function createPost() {
     try {
       if (!account) {
         setStatus('Connect wallet first')
         return
       }
 
-      if (!owner) {
-        setStatus('Contract owner is still loading')
+      const text = newPost.trim()
+
+      if (!text) {
+        setStatus('Write a message first')
         return
       }
 
-      if (account.toLowerCase() !== owner.toLowerCase()) {
-        setStatus('Only the contract owner can update the message')
-        return
-      }
-
-      if (!newMessage.trim()) {
-        setStatus('Enter a message')
+      if (new TextEncoder().encode(text).length > 280) {
+        setStatus('Message must be 280 bytes or less')
         return
       }
 
@@ -166,15 +182,15 @@ function App() {
 
       await ensureBase(provider)
 
-      setTxHash('')
       setStatus('Simulating transaction...')
+      setTxHash('')
 
       const { request } = await publicClient.simulateContract({
         account,
         address: CONTRACT_ADDRESS,
         abi,
-        functionName: 'setMessage',
-        args: [newMessage.trim()],
+        functionName: 'createPost',
+        args: [text],
       })
 
       const walletClient = createWalletClient({
@@ -183,28 +199,27 @@ function App() {
         transport: custom(provider),
       })
 
-      setStatus('Waiting for Rabby confirmation...')
+      setStatus('Waiting for wallet confirmation...')
 
       const hash = await walletClient.writeContract(request)
 
       setTxHash(hash)
       setStatus('Transaction submitted to Base...')
 
-      const receipt = await publicClient.waitForTransactionReceipt({
-        hash,
-      })
+      const receipt = await publicClient.waitForTransactionReceipt({ hash })
 
       if (receipt.status !== 'success') {
-        throw new Error('Transaction reverted on Base')
+        throw new Error('Transaction reverted')
       }
 
-      await refreshContract()
+      setNewPost('')
 
-      setNewMessage('')
-      setStatus('Message updated on Base Mainnet ✅')
+      // Yeni bloğun kesinleşmiş state'inden oku.
+      await loadPosts(receipt.blockNumber)
+
+      setStatus('Post published on Base Mainnet ✅')
     } catch (error) {
-      console.error('Base transaction error:', error)
-
+      console.error(error)
       setStatus(
         error?.shortMessage ||
         error?.details ||
@@ -214,48 +229,37 @@ function App() {
     }
   }
 
-  const isOwner =
-    account &&
-    owner &&
-    account.toLowerCase() === owner.toLowerCase()
-
   return (
     <main className="app">
       <section className="card">
         <div className="badge">BASE MAINNET</div>
 
-        <h1>My First Base App 🔵</h1>
+        <h1>Base Builder Board 🔵</h1>
 
-        <div className="messageBox">
-          <span>Onchain message</span>
-          <h2>{message}</h2>
-        </div>
+        <p className="subtitle">
+          Leave a permanent message on Base.
+        </p>
 
         <button className="primary" onClick={connectWallet}>
-          {account
-            ? `${account.slice(0, 6)}...${account.slice(-4)}`
-            : 'Connect Wallet'}
+          {account ? shorten(account) : 'Connect Wallet'}
         </button>
 
         {account && (
-          <p className="connection">
-            {isOwner
-              ? '✅ Connected as contract owner'
-              : '⚠️ Connected wallet is not owner'}
-          </p>
-        )}
-
-        {isOwner && (
           <div className="editor">
-            <input
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Write a new onchain message"
+            <textarea
+              value={newPost}
+              onChange={(e) => setNewPost(e.target.value)}
+              placeholder="What are you building on Base?"
+              maxLength={280}
             />
 
-            <button className="primary" onClick={updateMessage}>
-              Update Onchain
-            </button>
+            <div className="editorFooter">
+              <span>{newPost.length}/280</span>
+
+              <button className="primary" onClick={createPost}>
+                Publish Onchain
+              </button>
+            </div>
           </div>
         )}
 
@@ -272,30 +276,49 @@ function App() {
           </a>
         )}
 
+        <div className="feed">
+          <h2>Latest posts</h2>
+
+          {loading && <p>Loading Base posts...</p>}
+
+          {!loading && posts.length === 0 && <p>No posts yet.</p>}
+
+          {posts.map((post) => (
+            <article className="post" key={post.index}>
+              <div className="postHeader">
+                <a
+                  href={`https://basescan.org/address/${post.author}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {shorten(post.author)}
+                </a>
+
+                <span>
+                  {new Date(post.timestamp * 1000).toLocaleString()}
+                </span>
+              </div>
+
+              <p>{post.message}</p>
+            </article>
+          ))}
+        </div>
+
         <div className="meta">
-          <p>
-            <strong>Contract</strong>
-            <br />
-            <a
-              href={`https://basescan.org/address/${CONTRACT_ADDRESS}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {CONTRACT_ADDRESS}
-            </a>
-          </p>
+          <strong>Contract</strong>
+          <br />
 
-          <p>
-            <strong>Owner</strong>
-            <br />
-            {owner}
-          </p>
+          <a
+            href={`https://basescan.org/address/${CONTRACT_ADDRESS}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {CONTRACT_ADDRESS}
+          </a>
 
-          <p>
-            <strong>Chain ID</strong>
-            <br />
-            8453
-          </p>
+          <br /><br />
+
+          Chain ID: 8453
         </div>
       </section>
     </main>
