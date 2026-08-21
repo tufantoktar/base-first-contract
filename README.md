@@ -28,6 +28,7 @@ https://base-first-app.vercel.app
 
 ## 🏗 Architecture
 
+```text
 User
   ↓
 React + Vite Frontend
@@ -41,6 +42,7 @@ Base Mainnet
 BaseBuilderBoard Smart Contract
   ↓
 Onchain Posts
+```
 
 ## 🛠 Tech Stack
 
@@ -81,11 +83,15 @@ Main functions:
 createPost(string message)
 getPostCount()
 getPost(uint256 index)
+```
+
 ## 🧪 Tests
 
 Run:
 
-    forge test
+```bash
+forge test
+```
 
 Current test coverage includes:
 
@@ -94,16 +100,21 @@ Current test coverage includes:
 - Accepting messages up to 280 characters
 - Rejecting messages longer than 280 characters
 - Post count verification
+- Original BaseFirstContract ownership and message update tests
 
 ## 💻 Frontend Development
 
-    cd frontend
-    npm install
-    npm run dev
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 Production build:
 
-    npm run build
+```bash
+npm run build
+```
 
 ## 🚀 Deployment
 
@@ -111,27 +122,43 @@ The frontend is deployed on Vercel.
 
 Live application:
 
-    https://base-first-app.vercel.app
+https://base-first-app.vercel.app
+
+Production deployment:
+
+```bash
+npx vercel --prod
+```
 
 ## 🔎 Base Mainnet Contract
 
 Contract address:
 
-    0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5
+```text
+0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5
+```
 
 Chain ID:
 
-    8453
+```text
+8453
+```
+
+Check the number of posts directly from Base Mainnet:
+
+```bash
+cast call 0xA77d6dEe73D46D4FB6b37fb997152c2fc96A67c5 \
+  "getPostCount()(uint256)" \
+  --rpc-url https://mainnet.base.org
+```
 
 ## 🎯 Project Goal
 
 Base Builder Board demonstrates a complete onchain development flow:
 
-Solidity → Foundry → Base Mainnet → Wallet → React/Vite → Vercel
+**Solidity → Foundry → Base Mainnet → Wallet → React/Vite → Vercel**
 
 Messages published through the application are stored permanently on Base Mainnet.
-
-Built on Base 🔵
 
 ## ✅ Verified Contract
 
