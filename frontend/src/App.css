@@ -124,3 +124,68 @@ h1 {
     padding: 22px;
   }
 }
+
+.subtitle {
+  color: #9aa6ba;
+  margin-top: -12px;
+  margin-bottom: 24px;
+}
+
+.editor {
+  display: block;
+  margin-top: 22px;
+}
+
+.editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 110px;
+  resize: vertical;
+  border-radius: 14px;
+  border: 1px solid #2b3548;
+  background: #0f1724;
+  color: white;
+  padding: 14px;
+}
+
+.editorFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  color: #8b95a7;
+}
+
+.feed {
+  margin-top: 34px;
+}
+
+.feed h2 {
+  margin-bottom: 16px;
+}
+
+.post {
+  background: #111827;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.postHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8b95a7;
+  font-size: 13px;
+}
+
+.postHeader a {
+  color: #7da7ff;
+  text-decoration: none;
+}
+
+.post p {
+  margin-bottom: 0;
+  line-height: 1.5;
+}
